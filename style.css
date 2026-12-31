@@ -315,6 +315,28 @@ body,
   font-size: 13px;
 }
 
+#btn-bgm.bgm-on {
+  color: var(--gold-core);
+  border-color: rgba(255, 209, 102, 0.45);
+  background: rgba(255, 209, 102, 0.12);
+}
+
+#btn-bgm .icon-bgm-off {
+  display: none;
+}
+
+#btn-bgm.bgm-off {
+  color: var(--text-muted);
+}
+
+#btn-bgm.bgm-off .icon-bgm-on {
+  display: none;
+}
+
+#btn-bgm.bgm-off .icon-bgm-off {
+  display: block;
+}
+
 #btn-mute .icon-sound-off {
   display: none;
 }

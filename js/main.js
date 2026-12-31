@@ -21,6 +21,7 @@ const hudRoot = document.getElementById('hud');
 const btnModeFree = document.getElementById('btn-mode-free');
 const btnModeChallenge = document.getElementById('btn-mode-challenge');
 const btnFinale = document.getElementById('btn-finale');
+const btnBgm = document.getElementById('btn-bgm');
 const btnMute = document.getElementById('btn-mute');
 const btnClean = document.getElementById('btn-clean');
 const btnRestoreHud = document.getElementById('btn-restore-hud');
@@ -274,6 +275,15 @@ canvas.addEventListener('pointercancel', finishPointer);
 // =========================================================================
 // HUD Controls & Keyboard Shortcuts (§3.2)
 // =========================================================================
+function toggleBgm() {
+  sound.init();
+  const enabled = sound.toggleBgm();
+  btnBgm.classList.toggle('bgm-on', enabled);
+  btnBgm.classList.toggle('bgm-off', !enabled);
+  btnBgm.setAttribute('aria-label', enabled ? '关闭浪漫背景音乐' : '开启浪漫背景音乐');
+  btnBgm.title = enabled ? '关闭背景音乐 (B)' : '开启背景音乐 (B)';
+}
+
 function toggleMute() {
   sound.init();
   const muted = sound.toggleMute();
@@ -305,6 +315,7 @@ btnFinale.addEventListener('click', () => {
   game.triggerFinale(false);
 });
 
+btnBgm.addEventListener('click', toggleBgm);
 btnMute.addEventListener('click', toggleMute);
 btnClean.addEventListener('click', () => toggleCleanMode(true));
 btnRestoreHud.addEventListener('click', () => toggleCleanMode(false));
@@ -352,6 +363,8 @@ window.addEventListener('keydown', (e) => {
     game.setSelectedShell('text2027');
   } else if (key === '0' || key === 'a') {
     game.setSelectedShell('auto');
+  } else if (key === 'b') {
+    toggleBgm();
   } else if (key === 'm') {
     toggleMute();
   } else if (key === 'c') {
