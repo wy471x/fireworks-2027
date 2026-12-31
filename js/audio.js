@@ -27,9 +27,14 @@ export class SoundEngine {
   init() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (this.bgmEnabled && !this._bgmStarted) {
+        this.ctx.resume().then(() => {
+          if (this.bgmEnabled && !this._bgmStarted) {
+            this.startBGM();
+          } else if (this.bgmEnabled) {
+            this._scheduleBGM();
+          }
+        }).catch(() => {});
+      } else if (this.bgmEnabled && !this._bgmStarted) {
         this.startBGM();
       }
       return;
@@ -46,7 +51,7 @@ export class SoundEngine {
     this.compressor.release.value = 0.16;
 
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = this.muted ? 0 : 0.75;
+    this.masterGain.gain.value = this.muted ? 0 : 0.85;
 
     this.compressor.connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
@@ -54,16 +59,20 @@ export class SoundEngine {
     this.noiseBuffer = this._createNoiseBuffer(2.0);
     this._setupBGMBus();
     if (this.bgmEnabled) {
-      this.startBGM();
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().then(() => this.startBGM()).catch(() => {});
+      } else {
+        this.startBGM();
+      }
     }
   }
 
   _setupBGMBus() {
-    if (!this.ctx || !this.masterGain) return;
+    if (!this.ctx || !this.compressor) return;
 
     this.bgmGain = this.ctx.createGain();
     this.bgmGain.gain.value = 0.0001;
-    this.bgmGain.connect(this.masterGain);
+    this.bgmGain.connect(this.compressor);
 
     // Dreamy nocturnal echo bus (feedback delay with warm lowpass damping)
     const delay = this.ctx.createDelay(1.0);
@@ -71,13 +80,13 @@ export class SoundEngine {
 
     const fbFilter = this.ctx.createBiquadFilter();
     fbFilter.type = 'lowpass';
-    fbFilter.frequency.value = 1650;
+    fbFilter.frequency.value = 2100;
 
     const feedback = this.ctx.createGain();
     feedback.gain.value = 0.36;
 
     const wetGain = this.ctx.createGain();
-    wetGain.gain.value = 0.38;
+    wetGain.gain.value = 0.42;
 
     this.bgmDelayInput = this.ctx.createGain();
     this.bgmDelayInput.gain.value = 1.0;
@@ -94,16 +103,17 @@ export class SoundEngine {
     if (!this.ctx || !this.bgmGain || this._bgmStarted) return;
     this._bgmStarted = true;
     const now = this.ctx.currentTime;
-    this._bgmNextTime = now + 0.08;
+    this._bgmNextTime = now + 0.03;
     this._bgmStep = 0;
 
-    // Gentle 1.6s romantic fade-in
-    const target = this.bgmEnabled ? 0.34 : 0.0001;
+    // Smooth 0.35s fade-in so the opening chord is heard clearly right away
+    const target = this.bgmEnabled ? 0.85 : 0.0001;
     this.bgmGain.gain.cancelScheduledValues(now);
     this.bgmGain.gain.setValueAtTime(Math.max(0.0001, this.bgmGain.gain.value), now);
-    this.bgmGain.gain.linearRampToValueAtTime(target, now + 1.6);
+    this.bgmGain.gain.linearRampToValueAtTime(target, now + 0.35);
 
-    this._bgmTimer = window.setInterval(() => this._scheduleBGM(), 160);
+    this._scheduleBGM();
+    this._bgmTimer = window.setInterval(() => this._scheduleBGM(), 140);
   }
 
   setBgmEnabled(enabled) {
@@ -112,15 +122,24 @@ export class SoundEngine {
       const now = this.ctx.currentTime;
       this.bgmGain.gain.cancelScheduledValues(now);
       this.bgmGain.gain.setValueAtTime(Math.max(0.0001, this.bgmGain.gain.value), now);
-      this.bgmGain.gain.linearRampToValueAtTime(this.bgmEnabled ? 0.34 : 0.0001, now + 0.45);
+      this.bgmGain.gain.linearRampToValueAtTime(this.bgmEnabled ? 0.85 : 0.0001, now + 0.35);
     }
-    if (this.bgmEnabled && this.ctx && !this._bgmStarted) {
-      this.startBGM();
+    if (this.bgmEnabled && this.ctx) {
+      if (!this._bgmStarted) {
+        this.startBGM();
+      } else {
+        this._scheduleBGM();
+      }
     }
     return this.bgmEnabled;
   }
 
   toggleBgm() {
+    // If BGM hasn't started yet (first click was on the music button itself), start it instead of turning it off
+    if (this.bgmEnabled && !this._bgmStarted) {
+      this.init();
+      return true;
+    }
     return this.setBgmEnabled(!this.bgmEnabled);
   }
 
@@ -134,7 +153,7 @@ export class SoundEngine {
    */
   _scheduleBGM() {
     if (!this.ctx || !this.bgmEnabled || this.muted || document.hidden) {
-      if (this.ctx) this._bgmNextTime = this.ctx.currentTime + 0.1;
+      if (this.ctx) this._bgmNextTime = this.ctx.currentTime + 0.08;
       return;
     }
     if (this.ctx.state !== 'running') return;
@@ -151,10 +170,10 @@ export class SoundEngine {
       { bass: 47, pad: [50, 55, 59, 62], arp: [47, 55, 59, 62, 67, 62, 59, 55], mel: [74, null, null, 72, 71, null, 69, null] }, // G/B
     ];
 
-    const lookAhead = 0.28;
+    const lookAhead = 0.30;
     const now = this.ctx.currentTime;
     if (this._bgmNextTime < now - 0.5) {
-      this._bgmNextTime = now + 0.05;
+      this._bgmNextTime = now + 0.03;
     }
 
     while (this._bgmNextTime < now + lookAhead) {
@@ -165,27 +184,27 @@ export class SoundEngine {
 
       // 1. Warm velvet pad on beat 0 of every bar
       if (beatInBar === 0) {
-        this._playPadVoice(this._midiToFreq(chord.bass), t, stepDur * 8.2, 0.14, 0);
+        this._playPadVoice(this._midiToFreq(chord.bass), t, stepDur * 8.2, 0.22, 0);
         chord.pad.forEach((m, i) => {
           const pan = -0.35 + (i / (chord.pad.length - 1)) * 0.7;
-          this._playPadVoice(this._midiToFreq(m), t, stepDur * 8.2, 0.062, pan);
+          this._playPadVoice(this._midiToFreq(m), t, stepDur * 8.2, 0.11, pan);
         });
       }
 
-      // 2. Soft felt piano arpeggio
+      // 2. Soft felt piano arpeggio (clear, warm, audible on laptop & mobile speakers)
       const arpNote = chord.arp[beatInBar];
       if (arpNote) {
-        const vel = beatInBar === 0 ? 0.125 : beatInBar % 2 === 0 ? 0.095 : 0.072;
+        const vel = beatInBar === 0 ? 0.28 : beatInBar % 2 === 0 ? 0.22 : 0.17;
         const pan = ((beatInBar % 4) - 1.5) * 0.14;
-        this._playFeltPiano(this._midiToFreq(arpNote), t, 2.05, vel, pan);
+        this._playFeltPiano(this._midiToFreq(arpNote), t, 2.2, vel, pan);
       }
 
-      // 3. Delicate starlight celesta melody (plays gently with subtle octave variation on alternating phrases)
+      // 3. Delicate starlight celesta melody
       const melNote = chord.mel[beatInBar];
       if (melNote) {
         const octaveLift = this._bgmPhrase % 2 === 1 && beatInBar === 4 ? 12 : 0;
         const pan = (beatInBar - 3.5) * 0.08;
-        this._playCelesta(this._midiToFreq(melNote + octaveLift), t + 0.015, 2.4, 0.068, pan);
+        this._playCelesta(this._midiToFreq(melNote + octaveLift), t + 0.015, 2.5, 0.18, pan);
       }
 
       this._bgmStep++;
@@ -220,15 +239,15 @@ export class SoundEngine {
     osc2.frequency.setValueAtTime(freq * 1.0025, startTime); // subtle warm chorus detune
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(560, startTime);
+    filter.frequency.setValueAtTime(880, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 1.05);
-    gain.gain.setValueAtTime(volume * 0.88, startTime + duration - 1.2);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.75);
+    gain.gain.setValueAtTime(volume * 0.88, startTime + duration - 1.0);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     const mix2 = this.ctx.createGain();
-    mix2.gain.value = 0.22;
+    mix2.gain.value = 0.28;
 
     osc.connect(filter);
     osc2.connect(mix2);
@@ -255,15 +274,15 @@ export class SoundEngine {
 
     overtone.type = 'triangle';
     overtone.frequency.setValueAtTime(freq * 2, startTime);
-    overtoneGain.gain.setValueAtTime(0.16, startTime);
-    overtoneGain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.45);
+    overtoneGain.gain.setValueAtTime(0.28, startTime);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.02, startTime + 0.65);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1450, startTime);
-    filter.frequency.exponentialRampToValueAtTime(480, startTime + duration);
+    filter.frequency.setValueAtTime(2400, startTime);
+    filter.frequency.exponentialRampToValueAtTime(680, startTime + duration);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.022);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(filter);
@@ -317,7 +336,7 @@ export class SoundEngine {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.75, this.ctx.currentTime, 0.02);
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.02);
     }
   }
 
