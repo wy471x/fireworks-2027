@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050816" />
+  <title>2027 跨年烟花 · Fireworks 2027</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="stage" aria-label="2027 跨年烟花画布"></canvas>
+
+    <!-- FEVER edge vignette -->
+    <div id="fever-vignette" aria-hidden="true"></div>
+
+    <!-- First-visit non-modal sky hint -->
+    <div id="sky-hint" aria-hidden="true">
+      轻点夜空放烟花 · 滑动连发 · 长按蓄力大礼花
+    </div>
+
+    <!-- Giant translucent final 10s sky countdown -->
+    <div id="sky-countdown" aria-hidden="true"></div>
+
+    <!-- 2027 Midnight Finale typographic banner -->
+    <div id="finale-banner" aria-hidden="true">
+      <div class="banner-eyebrow">WELCOME TO</div>
+      <div class="banner-title">HAPPY NEW YEAR · 2027</div>
+    </div>
+
+    <!-- Minimalist Frosted Glass HUD -->
+    <div id="hud">
+      <!-- Top-Left: Mode Switcher -->
+      <div class="hud-top-left">
+        <div class="glass-pill mode-switch" role="tablist" aria-label="游戏模式">
+          <button id="btn-mode-free" class="mode-btn active" role="tab" aria-selected="true" title="自由燃放 (C)">
+            <span class="label-desktop">自由燃放</span>
+            <span class="label-mobile">自由</span>
+          </button>
+          <button id="btn-mode-challenge" class="mode-btn" role="tab" aria-selected="false" title="60秒跨年连击挑战 (C)">
+            <span class="label-desktop">跨年挑战</span>
+            <span class="label-mobile">挑战</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top-Center: Challenge Countdown & Combo HUD -->
+      <div id="challenge-hud" class="challenge-hud hidden" aria-live="polite">
+        <div class="timer-row">
+          <span id="timer-value" class="timer-value">01:00.0</span>
+          <span id="clock-sub" class="clock-sub">23:59:00</span>
+        </div>
+        <div class="score-row">
+          <span class="score-label">SCORE</span>
+          <span id="score-value" class="score-value">0</span>
+          <span class="score-dot">·</span>
+          <span id="combo-badge" class="combo-badge tier-base">x0</span>
+        </div>
+        <div class="combo-bar-track">
+          <div id="combo-bar-fill" class="combo-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Finale Trigger, Mute, Clean View -->
+      <div class="hud-top-right">
+        <button id="btn-finale" class="glass-pill action-pill finale-pill" title="上演 2027 零点盛典大齐射">
+          <span class="pill-icon" aria-hidden="true">✦</span>
+          <span class="label-desktop">零点秀</span>
+          <span class="label-mobile">零点</span>
+        </button>
+
+        <button id="btn-mute" class="glass-circle icon-btn" aria-label="静音" title="静音 / 开启音效 (M)">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="btn-clean" class="glass-circle icon-btn" aria-label="纯净观赏模式" title="隐藏 HUD (H)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bottom-Center Floating Dock: 5 Shell Types + Random + Salvo CTA -->
+      <div class="hud-bottom-dock">
+        <div class="glass-dock" role="toolbar" aria-label="烟花弹型与齐射控制">
+          <button class="shell-btn" data-shell="peony" title="菊花牡丹 (1)">
+            <span class="key-badge">1</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="2.2"></circle>
+              <line x1="12" y1="3" x2="12" y2="7"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+              <line x1="3" y1="12" x2="7" y2="12"></line>
+              <line x1="17" y1="12" x2="21" y2="12"></line>
+              <line x1="5.6" y1="5.6" x2="8.4" y2="8.4"></line>
+              <line x1="15.6" y1="15.6" x2="18.4" y2="18.4"></line>
+              <line x1="18.4" y1="5.6" x2="15.6" y2="8.4"></line>
+              <line x1="8.4" y1="15.6" x2="5.6" y2="18.4"></line>
+            </svg>
+            <span class="shell-label">菊花</span>
+          </button>
+
+          <button class="shell-btn" data-shell="willow" title="金色垂柳 (2)">
+            <span class="key-badge">2</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M12 5 C7 7 5 12 4.5 19"></path>
+              <path d="M12 5 C9 8 8 13 8 19.5"></path>
+              <path d="M12 5 C12 9 12 14 12 20"></path>
+              <path d="M12 5 C15 8 16 13 16 19.5"></path>
+              <path d="M12 5 C17 7 19 12 19.5 19"></path>
+            </svg>
+            <span class="shell-label">垂柳</span>
+          </button>
+
+          <button class="shell-btn" data-shell="saturn" title="星环双生 (3)">
+            <span class="key-badge">3</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3.2"></circle>
+              <ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-24 12 12)"></ellipse>
+            </svg>
+            <span class="shell-label">星环</span>
+          </button>
+
+          <button class="shell-btn" data-shell="heart" title="绯红心焰 (4)">
+            <span class="key-badge">4</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20.2 C12 20.2 4 14.8 4 9.2 C4 6.4 6.2 4.4 8.7 4.4 C10.3 4.4 11.4 5.2 12 6.3 C12.6 5.2 13.7 4.4 15.3 4.4 C17.8 4.4 20 6.4 20 9.2 C20 14.8 12 20.2 12 20.2 Z"></path>
+            </svg>
+            <span class="shell-label">心焰</span>
+          </button>
+
+          <button class="shell-btn shell-2027" data-shell="text2027" title="2027 点阵字弹 (5)">
+            <span class="key-badge">5</span>
+            <span class="text-2027-glyph">2027</span>
+            <span class="shell-label">字弹</span>
+          </button>
+
+          <button class="shell-btn active" data-shell="auto" title="混发随机 (0 / A)">
+            <span class="key-badge">A</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+            <span class="shell-label">随机</span>
+          </button>
+
+          <div class="dock-divider" aria-hidden="true"></div>
+
+          <button id="btn-salvo" class="salvo-btn" title="一键扇形齐射 (Space)">
+            <div id="salvo-cooldown-fill" class="salvo-cooldown-fill"></div>
+            <span class="salvo-content">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z"></path>
+              </svg>
+              <span id="salvo-label">齐射</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restore HUD button (visible only in Clean View mode) -->
+    <button id="btn-restore-hud" class="glass-circle restore-btn hidden" aria-label="显示 HUD" title="显示 HUD (H)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </button>
+
+    <!-- Challenge Result Card (§5.3) -->
+    <div id="result-modal" class="result-modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="result-card">
+        <div class="result-top-glow"></div>
+        <div class="result-year">2026 → 2027</div>
+        <h2 id="result-title" class="result-title">2027 新年快乐</h2>
+        <div id="result-rank" class="result-rank">零点追光者</div>
+
+        <div class="result-stats">
+          <div class="stat-item">
+            <div class="stat-label">最终得分</div>
+            <div id="result-score" class="stat-val gold">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">最高连击</div>
+            <div id="result-combo" class="stat-val">x0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">燃放礼花</div>
+            <div id="result-count" class="stat-val">0</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-replay" class="btn-primary">再战 60 秒</button>
+          <button id="btn-back-free" class="btn-ghost">回到自由夜空</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

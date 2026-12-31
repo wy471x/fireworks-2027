@@ -1,0 +1,768 @@
+/* ==========================================================================
+   fireworks-2027 — Midnight Waterfront Glassmorphism HUD & Responsive Layout
+   Aligned with DESIGN.md §4 & §5 (zero external fonts/assets)
+   ========================================================================== */
+
+:root {
+  --bg-deep: #050816;
+  --glass-bg: rgba(10, 16, 32, 0.50);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-hover: rgba(255, 255, 255, 0.08);
+  --gold-core: #FFF6D6;
+  --gold-primary: #FFD166;
+  --gold-ember: #E09F3E;
+  --rose-primary: #FF5E7E;
+  --cyan-primary: #48CAE4;
+  --violet-primary: #C77DFF;
+  --text-main: #F8FAFC;
+  --text-muted: rgba(226, 232, 240, 0.65);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* FEVER edge vignette */
+#fever-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  box-shadow: inset 0 0 90px rgba(255, 209, 102, 0.24), inset 0 0 36px rgba(255, 94, 126, 0.18);
+  z-index: 4;
+}
+
+#fever-vignette.active {
+  opacity: 1;
+  animation: feverPulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes feverPulse {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+
+/* First-visit subtle sky hint */
+#sky-hint {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 6;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 246, 214, 0.72);
+  text-shadow: 0 2px 16px rgba(5, 8, 22, 0.9);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(10, 16, 32, 0.34);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 209, 102, 0.16);
+  white-space: nowrap;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#sky-hint.hidden {
+  display: block !important;
+  opacity: 0;
+  transform: translate(-50%, -58%);
+}
+
+/* Giant translucent final 10s sky countdown */
+#sky-countdown {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1.25);
+  pointer-events: none;
+  z-index: 5;
+  font-size: min(24vw, 180px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 232, 175, 0.16);
+  text-shadow: 0 0 40px rgba(255, 209, 102, 0.18);
+  opacity: 0;
+}
+
+#sky-countdown.show {
+  animation: skyCountPop 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes skyCountPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.28);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.0);
+  }
+  80% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+}
+
+/* 2027 Midnight Finale Banner */
+#finale-banner {
+  position: fixed;
+  top: 17%;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  pointer-events: none;
+  z-index: 8;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.9s ease, transform 1.2s ease;
+}
+
+#finale-banner .banner-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  color: rgba(255, 246, 214, 0.65);
+  margin-bottom: 6px;
+}
+
+#finale-banner .banner-title {
+  font-size: clamp(18px, 3.2vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--gold-core);
+  text-shadow: 0 0 24px rgba(255, 209, 102, 0.55), 0 2px 10px rgba(5, 8, 22, 0.9);
+  white-space: nowrap;
+  transition: letter-spacing 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#finale-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#finale-banner.show .banner-title {
+  letter-spacing: 0.28em;
+}
+
+/* ==========================================================================
+   HUD Root & Glass Primitives
+   ========================================================================== */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.28s ease;
+}
+
+#hud.clean-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#hud.clean-hidden * {
+  pointer-events: none !important;
+}
+
+.glass-pill,
+.glass-circle,
+.glass-dock {
+  pointer-events: auto;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 24px rgba(2, 5, 16, 0.35);
+}
+
+.glass-pill {
+  border-radius: 999px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.glass-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.glass-circle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.glass-circle:active {
+  transform: scale(0.94);
+}
+
+/* Top Left: Mode Switcher */
+.hud-top-left {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+}
+
+.mode-switch {
+  padding: 3px;
+  gap: 2px;
+}
+
+.mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 13px;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover {
+  color: var(--text-main);
+}
+
+.mode-btn.active {
+  color: var(--gold-core);
+  background: rgba(255, 209, 102, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.55), 0 0 12px rgba(255, 209, 102, 0.18);
+}
+
+.label-mobile {
+  display: none;
+}
+
+/* Top Right: Tool Cluster */
+.hud-top-right {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-pill {
+  padding: 0 13px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold-core);
+  border-color: rgba(255, 209, 102, 0.42);
+  background: rgba(255, 209, 102, 0.12);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.action-pill:hover:not(:disabled) {
+  background: rgba(255, 209, 102, 0.22);
+  border-color: rgba(255, 209, 102, 0.72);
+  box-shadow: 0 0 16px rgba(255, 209, 102, 0.25);
+}
+
+.action-pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pill-icon {
+  color: var(--gold-primary);
+  font-size: 13px;
+}
+
+#btn-mute .icon-sound-off {
+  display: none;
+}
+
+#btn-mute.muted {
+  color: var(--text-muted);
+}
+
+#btn-mute.muted .icon-sound-on {
+  display: none;
+}
+
+#btn-mute.muted .icon-sound-off {
+  display: block;
+}
+
+/* Top Center: Challenge HUD */
+.challenge-hud {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  text-shadow: 0 2px 12px rgba(5, 8, 22, 0.85);
+}
+
+.timer-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.timer-value {
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+  line-height: 1.05;
+  transition: color 0.2s ease, transform 0.15s ease;
+}
+
+.timer-value.warn {
+  color: var(--gold-primary);
+}
+
+.timer-value.urgent {
+  color: var(--rose-primary);
+}
+
+.clock-sub {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+.score-row {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.score-value {
+  color: var(--gold-core);
+}
+
+.score-dot {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.combo-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.combo-badge.tier-base { color: var(--text-main); }
+.combo-badge.tier-cyan { color: var(--cyan-primary); background: rgba(72, 202, 228, 0.16); }
+.combo-badge.tier-violet { color: var(--violet-primary); background: rgba(199, 125, 255, 0.18); }
+.combo-badge.tier-fever {
+  color: var(--gold-core);
+  background: linear-gradient(90deg, rgba(255, 209, 102, 0.32), rgba(255, 94, 126, 0.32));
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.32);
+}
+
+.combo-bar-track {
+  margin-top: 5px;
+  width: 140px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.combo-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--gold-primary);
+  transition: width 0.06s linear;
+}
+
+/* Bottom Center Floating Dock */
+.hud-bottom-dock {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+}
+
+.glass-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 16px;
+}
+
+.shell-btn {
+  position: relative;
+  width: 48px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.shell-btn:hover {
+  color: var(--text-main);
+  background: var(--glass-hover);
+}
+
+.shell-btn.active {
+  color: var(--gold-core);
+  background: rgba(255, 209, 102, 0.15);
+  border-color: rgba(255, 209, 102, 0.65);
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.22);
+}
+
+.key-badge {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.45;
+  line-height: 1;
+}
+
+.shell-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.text-2027-glyph {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--gold-primary);
+  line-height: 1.4;
+}
+
+.dock-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 3px;
+}
+
+.salvo-btn {
+  position: relative;
+  width: 96px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 209, 102, 0.6);
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.2), rgba(224, 159, 62, 0.12));
+  color: var(--gold-core);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.salvo-btn:hover:not(.cooldown) {
+  border-color: rgba(255, 209, 102, 0.9);
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.28);
+}
+
+.salvo-btn:active:not(.cooldown) {
+  transform: scale(0.96);
+}
+
+.salvo-btn.cooldown {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.salvo-cooldown-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: rgba(10, 16, 32, 0.65);
+  pointer-events: none;
+}
+
+.salvo-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Restore HUD button in Clean View */
+.restore-btn {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 12;
+  opacity: 0.52;
+}
+
+.restore-btn:hover {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Challenge Result Modal (§5.3)
+   ========================================================================== */
+.result-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 6, 16, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 20px;
+}
+
+.result-card {
+  position: relative;
+  width: min(90vw, 360px);
+  border-radius: 20px;
+  padding: 26px 22px 22px;
+  background: rgba(10, 16, 34, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 209, 102, 0.12);
+  text-align: center;
+  overflow: hidden;
+}
+
+.result-top-glow {
+  position: absolute;
+  top: 0;
+  left: 15%;
+  right: 15%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+}
+
+.result-year {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: rgba(255, 209, 102, 0.78);
+  margin-bottom: 6px;
+}
+
+.result-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--gold-core);
+  margin-bottom: 8px;
+}
+
+.result-rank {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-primary);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.14);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  margin-bottom: 20px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 20px;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.stat-val {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.stat-val.gold {
+  color: var(--gold-primary);
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary,
+.btn-ghost {
+  height: 42px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-primary {
+  border: 1px solid rgba(255, 209, 102, 0.8);
+  background: linear-gradient(135deg, #FFD166, #E09F3E);
+  color: #161108;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 0 20px rgba(255, 209, 102, 0.35);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   Mobile Responsive Rules (< 640px per DESIGN.md §4.3)
+   ========================================================================== */
+@media (max-width: 640px) {
+  .label-desktop {
+    display: none;
+  }
+
+  .label-mobile {
+    display: inline;
+  }
+
+  .hud-top-left {
+    left: 12px;
+    top: max(12px, env(safe-area-inset-top));
+  }
+
+  .hud-top-right {
+    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    gap: 6px;
+  }
+
+  .challenge-hud {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  }
+
+  .timer-value {
+    font-size: 28px;
+  }
+
+  #sky-hint {
+    font-size: 12px;
+    padding: 7px 14px;
+  }
+
+  .glass-dock {
+    width: calc(100vw - 24px);
+    max-width: 420px;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .shell-btn {
+    width: 42px;
+    height: 42px;
+    flex: 1 1 0;
+  }
+
+  .shell-label,
+  .key-badge {
+    display: none;
+  }
+
+  .salvo-btn {
+    width: 72px;
+    height: 42px;
+    flex: 0 0 72px;
+    font-size: 12px;
+  }
+}
