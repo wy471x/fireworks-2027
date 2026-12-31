@@ -3,6 +3,8 @@
 > 为 2026 年最后一天打造的纯本地、零外链、电影级夜景质感 Web 跨年烟花小游戏。  
 > A zero-dependency HTML5 Canvas & procedural Web Audio New Year fireworks game welcoming **2027**.
 
+🎮 **在线试玩 / Play Online**: https://wy471x.github.io/fireworks-2027/
+
 ---
 
 ## ✨ 特性亮点 / Features
